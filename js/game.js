@@ -859,7 +859,7 @@ function applyLang() {
     const t = document.createElement('div'); t.innerHTML = '<b></b><span></span>'; t.querySelector('b').textContent = L(a); t.querySelector('span').textContent = L(b)
     li.append(pic, t); $('howRules').append(li)
   })
-  $('bAgain').textContent = T('again'); $('bSave').textContent = T('save'); $('bPost').textContent = T('post')
+  $('bAgain').textContent = T('again'); $('bPost').textContent = T('post')
   $('who').dataset.l = ''; $('words').dataset.id = ''
 }
 $('bStart').onclick = begin
@@ -869,7 +869,6 @@ $('bHowClose').onclick = () => show('vTitle')
 $('bLang').onclick = () => { lang = lang === 'ja' ? 'en' : 'ja'; store.set('bs_lang', lang); applyLang() }
 $('bMute').onclick = () => { muted = !muted; store.set('bs_mute', muted ? '1' : '0'); Snd.setMute(muted); $('bMute').classList.toggle('off', muted) }
 $('bMute').classList.toggle('off', muted)
-$('bSave').onclick = () => { if (window.TM) TM.share('save'); $('card').toBlob(b => { if (!b) return; const u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = 'busker-shush.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000) }) }
 $('bPost').onclick = () => { if (window.TM) TM.share('x') }
 // 画面をタップ: 輪の付いた機材・しゃべっている通行人
 canvas.addEventListener('pointerdown', e => {
