@@ -5,9 +5,9 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:10
 body{height:100%;overflow:hidden;color:var(--ink);font-family:"Zen Kaku Gothic New","Hiragino Sans",sans-serif;font-weight:700;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 button,a{font-family:inherit;color:inherit;touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent}
 button{border:0;background:none}
-#view{position:fixed;inset:0;width:100vw;height:100svh;display:block;touch-action:none}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #flash{position:fixed;inset:0;pointer-events:none;background:#fff;opacity:0;z-index:15}
-main{position:fixed;inset:0;height:100svh;overflow:hidden;z-index:3}
+main{position:fixed;inset:0;height:100%;overflow:hidden;z-index:3}
 
 /* タイトル: 段ボールに油性ペンの看板 */
 #vTitle{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 3svh) 16px calc(calc(env(safe-area-inset-bottom) + var(--inapp-bot,0px)) + 4svh);pointer-events:none;background:linear-gradient(rgba(20,16,30,.25),rgba(20,16,30,0) 40%,rgba(20,16,30,0) 58%,rgba(20,16,30,.62))}
