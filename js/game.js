@@ -848,7 +848,7 @@ async function drawCard(r) {
 function applyLang() {
   document.documentElement.lang = lang
   $('t1').textContent = T('title1'); $('t2').textContent = T('title2'); $('tSub').textContent = T('sub')
-  $('bStart').textContent = T('start'); $('bHow').textContent = T('how'); $('bLang').textContent = T('lang')
+  $('bStart').textContent = T('start'); $('bHow').setAttribute('aria-label', T('how')); $('bLang').textContent = T('lang')
   $('howH').textContent = T('how'); $('howWarn').textContent = L(BS.HOWTO.warn); $('howUi').textContent = L(BS.HOWTO.ui); $('bHowClose').textContent = T('close'); $('lPrivacy').textContent = T('privacy')
   $('howCredit').textContent = lang === 'en' ? 'Music: Jason Shaw (Audionautix, CC BY 3.0 US), Antti Luode (CC BY 3.0). Sounds: Mcrfobrockr (CC BY 3.0), Kenney and other CC0 / public domain recordings' : '曲: Jason Shaw（Audionautix, CC BY 3.0 US）、Antti Luode（CC BY 3.0）　音: Mcrfobrockr（CC BY 3.0）ほか CC0・パブリックドメインの録音'
   const ruleImg = ['img/y_phone.webp', 'img/m_look.webp', 'img/m_bow.webp', 'img/m_wind.webp']
