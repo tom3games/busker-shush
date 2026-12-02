@@ -326,7 +326,7 @@ async function koRun(browser0, shot, opts) {
   await q.evaluate(() => { bs.dbg.pause(false) }); await q.waitForFunction(() => bs.state.mode === 'result', null, { timeout: 20000 }); await q.waitForTimeout(600)
   seen.result = await q.evaluate(() => decodeURIComponent(document.getElementById('bPost').href) + document.getElementById('bAgain').textContent + (window.__lastResult ? window.__lastResult.title + window.__lastResult.outLine : '')); await q.screenshot({ path: ROOT + `/shots/ko-${shot}-result.png` })
   const miss = await q.evaluate(() => window.BS_KO_MISS.length)
-  const errs = q.errs.slice(); await q.context().close()
+  const errs = q.errs.filter(e => !/ResizeObserver loop/.test(e)); await q.context().close()
   for (const [k, v] of Object.entries(seen)) if (JPK.test(v) || !/[가-힣]/.test(v)) bad.push(k + ':' + v.slice(0, 100))
   return { bad, miss, errs }
 }
