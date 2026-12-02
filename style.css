@@ -171,3 +171,8 @@ html[lang=en] #outLine{font-size:clamp(26px,8vw,44px)}
 
 /* 背の低い画面: スタート画面の広告の上下の余白を詰める（広告の枠 #tmStartAd は横丁が足す） */
 @media (max-height:720px){#tmStartAd{margin-top:26px!important;margin-bottom:12px!important}}
+
+/* 韓国語（2026-12-02）: 日本語のフォントにハングルが無い */
+:lang(ko) body{font-family:"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+:lang(ko) .board p,:lang(ko) .tsub,:lang(ko) .go,:lang(ko) .flyer h2,:lang(ko) #howRules b,:lang(ko) #who span,:lang(ko) .bubble.lyric,:lang(ko) #boot p{font-family:"Gaegu","Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+:lang(ko) .board h1,:lang(ko) .flyer .warn,:lang(ko) .bubble.loud,:lang(ko) .bubble.yell,:lang(ko) #words.loud span.now,:lang(ko) #talk.loud span,:lang(ko) #outLine,:lang(ko) #sus{font-family:"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:900}

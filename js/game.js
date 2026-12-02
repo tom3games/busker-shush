@@ -10,8 +10,13 @@ const $ = id => document.getElementById(id)
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const lerp = (a, b, k) => a + (b - a) * k
 const store = { get(k) { try { return localStorage.getItem(k) } catch (e) { return null } }, set(k, v) { try { localStorage.setItem(k, v) } catch (e) {} } }
-let lang = store.get('bs_lang') || ((navigator.language || 'ja').toLowerCase().startsWith('ja') ? 'ja' : 'en')
-const L = p => p ? p[lang === 'en' ? 1 : 0] : ''
+// 言語: ?lang=ko などで固定 → 保存値 → 端末の言語（ja→ja、ko→ko、それ以外 en）
+const LANGS = ['ja', 'en', 'ko']
+let lang = (q => LANGS.includes(q) ? q : LANGS.includes(store.get('bs_lang')) ? store.get('bs_lang') : (n => n.startsWith('ja') ? 'ja' : n.startsWith('ko') ? 'ko' : 'en')((navigator.language || 'ja').toLowerCase()))((new URLSearchParams(location.search).get('lang') || '').slice(0, 2))
+const SF = () => lang === 'ko' ? '"Gaegu", "Gothic A1", "Apple SD Gothic Neo", sans-serif' : '"Yusei Magic", sans-serif'
+const K3 = (ja, en, ko) => lang === 'ko' ? ko : lang === 'en' ? en : ja
+// [日本語, English, 韓国語（ko.js）] の組。言い切る言葉は [日本語, English, 秒, 韓国語]
+const L = p => p ? (lang === 'ko' ? (typeof p[2] === 'string' ? p[2] : typeof p[3] === 'string' ? p[3] : p[1]) : p[lang === 'en' ? 1 : 0]) : ''
 const T = k => L(BS.T[k])
 function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
 const params = new URLSearchParams(location.search)
@@ -752,7 +757,7 @@ function stepEnd() {
   if (!G.over || G.mode !== 'play') return
   const t = G.endT
   if (G.over === 'out') {
-    if (!G.e1) { G.e1 = true; if (!SIM) { sfx('chord', { vol: 1, jitter: 0 }); fx.shake(0.07, 0.4); if (G.outKind === 'shout') say('mus', G.outWord + (lang === 'en' ? '!!!' : 'ぁぁぁ！'), 'yell', 1.3, 'you') } }
+    if (!G.e1) { G.e1 = true; if (!SIM) { sfx('chord', { vol: 1, jitter: 0 }); fx.shake(0.07, 0.4); if (G.outKind === 'shout') say('mus', G.outWord + K3('ぁぁぁ！', '!!!', '아아아!'), 'yell', 1.3, 'you') } }
     const at = G.outKind === 'shout' ? 1.1 : 0.35
     if (t > at && !G.e2) { G.e2 = true; if (!SIM) { G.texts.mus = null; G.texts.pat = null; showOut(); fx.shake(0.1, 0.6); flash(0.7); sfx('thud', { vol: 0.9 }) } }
     if (t > at + 1.9 && !G.e3) { G.e3 = true; if (!SIM) { $('outPanel').classList.add('away'); sfx('swish', { vol: 0.8 }) } }
@@ -775,8 +780,9 @@ async function showResult() {
   fitCard()
   $('outPanel').hidden = true
   const ja = r.out ? `路上ライブの横で「${G.outWord}」と言ったら「${r.outLine}」で追い出された。用事${r.done}/4、${r.points}点 #路上ライブは私語厳禁` : `爆音の路上ライブの横で用事を${r.done}/4済ませた。${r.points}点「${r.title}」 #路上ライブは私語厳禁`
+  const ko = r.out ? `길거리 라이브 옆에서 “${G.outWord}”라고 말했다가 “${r.outLine}”라며 쫓겨났다. 용건 ${r.done}/4, ${r.points}점 #길거리라이브사담엄금` : `굉음의 길거리 라이브 옆에서 용건을 ${r.done}/4 끝냈다. ${r.points}점 “${r.title}” #길거리라이브사담엄금`
   const en = r.out ? `Got kicked out of a street gig for saying "${G.outWord}". Errands ${r.done}/4, ${r.points} pts. #BuskingZoneNoTalking` : `Got ${r.done}/4 errands done next to a deafening street gig. ${r.points} pts "${r.title}" #BuskingZoneNoTalking`
-  $('bPost').href = 'https://x.com/intent/post?text=' + encodeURIComponent(lang === 'en' ? en : ja) + '&url=' + encodeURIComponent('https://tom3games.com/play/busker-shush/')
+  $('bPost').href = 'https://x.com/intent/post?text=' + encodeURIComponent(K3(ja, en, ko)) + '&url=' + encodeURIComponent('https://tom3games.com/play/busker-shush/')
   sfx(r.out ? 'j_bad' : r.done >= 3 ? 'j_good' : 'j_mid', { vol: 0.5 })
   window.__lastResult = r
 }
@@ -790,8 +796,8 @@ function loadImg(src) { return new Promise(r => { const i = new Image(); i.onloa
 // 結果: ミュージシャンの手書きセットリスト（段ボールに貼った紙）に、赤ペンで自分の用事の結果
 async function drawCard(r) {
   const c = $('card'), x = c.getContext('2d'), W = 720, H = 1000
-  try { await Promise.all([document.fonts.load('40px "Yusei Magic"'), document.fonts.load('40px "Reggae One"')]) } catch (e) {}
-  const pen = '"Yusei Magic", "Hiragino Maru Gothic ProN", sans-serif', big = '"Reggae One", "Hiragino Sans", sans-serif'
+  try { await Promise.all([document.fonts.load('40px "Yusei Magic"'), document.fonts.load('40px "Reggae One"'), ...(lang === 'ko' ? [document.fonts.load('40px "Gaegu"', '가'), document.fonts.load('700 40px "Gothic A1"', '가')] : [])]) } catch (e) {}
+  const pen = lang === 'ko' ? '"Gaegu", "Gothic A1", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif' : '"Yusei Magic", "Hiragino Maru Gothic ProN", sans-serif', big = lang === 'ko' ? '"Gothic A1", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif' : '"Reggae One", "Hiragino Sans", sans-serif'
   // 段ボール
   x.fillStyle = '#b98b55'; x.fillRect(0, 0, W, H)
   x.strokeStyle = 'rgba(90,60,30,.22)'; x.lineWidth = 2; for (let i = 0; i < W; i += 12) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, H); x.stroke() }
@@ -802,14 +808,14 @@ async function drawCard(r) {
   x.fillStyle = 'rgba(230,220,190,.85)'; x.fillRect(-70, -436, 140, 34)
   x.restore()
   x.fillStyle = '#1d1d1d'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'
-  x.font = `700 44px ${pen}`; x.fillText(lang === 'en' ? 'TONIGHT’S SETLIST' : '本日のセットリスト', W / 2, 120)
-  x.font = `700 22px ${pen}`; x.fillStyle = '#555'; x.fillText(lang === 'en' ? 'Station square street gig' : '駅前・路上ライブ', W / 2, 154)
-  const songs = lang === 'en' ? ['A Flower on the Asphalt', 'The Gate Is My Stage', 'Mom, Are You Watching', 'Final Chorus at the Station'] : ['アスファルトに咲く俺', '改札は俺のステージ', 'ママ見てるか', '駅前ラストサビ']
+  x.font = `700 44px ${pen}`; x.fillText(K3('本日のセットリスト', 'TONIGHT’S SETLIST', '오늘의 세트리스트'), W / 2, 120)
+  x.font = `700 22px ${pen}`; x.fillStyle = '#555'; x.fillText(K3('駅前・路上ライブ', 'Station square street gig', '역 앞 길거리 라이브'), W / 2, 154)
+  const songs = K3(['アスファルトに咲く俺', '改札は俺のステージ', 'ママ見てるか', '駅前ラストサビ'], ['A Flower on the Asphalt', 'The Gate Is My Stage', 'Mom, Are You Watching', 'Final Chorus at the Station'], ['아스팔트에 피어난 나', '개찰구는 나의 무대', '엄마 보고 있어', '역 앞 라스트 후렴'])
   for (let i = 0; i < 4; i++) {
     const y = 226 + i * 104, sc = BS.SCENES[i], rr = r.scenes[i]
     x.textAlign = 'left'; x.fillStyle = '#1d1d1d'; x.font = `700 30px ${pen}`; x.fillText((i + 1) + '. ' + songs[i], 92, y)
     x.font = `700 23px ${pen}`; x.fillStyle = '#b3241c'
-    const res = rr ? (rr.ok ? (lang === 'en' ? `done in ${rr.t}s` : `${rr.t}秒で済んだ`) : (lang === 'en' ? 'gave up' : '相手が帰った')) : (r.out && i === r.outScene ? (lang === 'en' ? 'kicked out for ' + L(BS.LINES.why[r.outCause]) : L(BS.LINES.why[r.outCause]) + '追い出された') : '')
+    const res = rr ? (rr.ok ? K3(`${rr.t}秒で済んだ`, `done in ${rr.t}s`, `${rr.t}초 만에 끝냄`) : K3('相手が帰った', 'gave up', '상대가 가 버렸다')) : (r.out && i === r.outScene ? K3(L(BS.LINES.why[r.outCause]) + '追い出された', 'kicked out for ' + L(BS.LINES.why[r.outCause]), '쫓겨난 이유: ' + L(BS.LINES.why[r.outCause])) : '')
     x.fillText(sc.time + '  ' + L(sc.title) + (res ? '  ' + res : ''), 110, y + 38)
     // 赤ペンの丸・バツ
     x.strokeStyle = '#c42a1e'; x.lineWidth = 5; x.beginPath()
@@ -832,25 +838,27 @@ async function drawCard(r) {
   // 判子（出禁 / 済）と点・称号
   x.save(); x.translate(520, 720); x.rotate(-0.18)
   x.strokeStyle = '#c42a1e'; x.fillStyle = '#c42a1e'; x.lineWidth = 7
-  if (r.out) { x.strokeRect(-110, -62, 220, 124); x.font = `400 76px ${big}`; x.textAlign = 'center'; x.fillText(lang === 'en' ? 'BANNED' : '出禁', 0, 28) }
+  if (r.out) { x.strokeRect(-110, -62, 220, 124); x.font = `400 ${lang === 'ko' ? 50 : 76}px ${big}`; x.textAlign = 'center'; x.fillText(K3('出禁', 'BANNED', '출입금지'), 0, 28) }
   else { x.beginPath(); x.arc(0, 0, 82, 0, 7); x.stroke(); x.font = `400 ${r.done === 4 ? 64 : 54}px ${big}`; x.textAlign = 'center'; x.fillText(r.done + '/4', 0, 22) }
   x.restore()
   x.textAlign = 'center'; x.fillStyle = '#1d1d1d'
   x.font = `700 40px ${pen}`; let fs = 40; while (x.measureText(r.title).width > 300 && fs > 24) { fs -= 2; x.font = `700 ${fs}px ${pen}` }
   x.fillText(r.title, 520, 852)
-  x.font = `700 30px ${pen}`; x.fillText(r.points + (lang === 'en' ? ' pts' : '点'), 520, 896)
-  if (r.out) { x.font = `700 22px ${pen}`; x.fillStyle = '#b3241c'; const q = lang === 'en' ? `Last word: "${G.outWord}"` : `最後の一言「${G.outWord}」`; x.fillText(q, W / 2, 958) }
-  else { x.font = `700 24px ${pen}`; x.fillStyle = '#222'; x.fillText(lang === 'en' ? `Strikes ${r.strikes} / Pranks ${r.tricks} / Blamed others ${r.blames}` : `見つかった ${r.strikes}　いたずら ${r.tricks}　なすりつけ ${r.blames}`, W / 2, 958) }
-  x.font = `700 20px ${pen}`; x.fillStyle = '#2a1c10'; x.textAlign = 'right'; x.fillText(lang === 'en' ? 'Busking Zone: No Talking' : '路上ライブは私語厳禁', W - 22, 990)
+  x.font = `700 30px ${pen}`; x.fillText(r.points + K3('点', ' pts', '점'), 520, 896)
+  if (r.out) { x.font = `700 22px ${pen}`; x.fillStyle = '#b3241c'; const q = K3(`最後の一言「${G.outWord}」`, `Last word: "${G.outWord}"`, `마지막 한마디 “${G.outWord}”`); x.fillText(q, W / 2, 958) }
+  else { x.font = `700 24px ${pen}`; x.fillStyle = '#222'; x.fillText(K3(`見つかった ${r.strikes}　いたずら ${r.tricks}　なすりつけ ${r.blames}`, `Strikes ${r.strikes} / Pranks ${r.tricks} / Blamed others ${r.blames}`, `들킴 ${r.strikes} / 장난 ${r.tricks} / 남 탓 ${r.blames}`), W / 2, 958) }
+  x.font = `700 20px ${pen}`; x.fillStyle = '#2a1c10'; x.textAlign = 'right'; x.fillText(K3('路上ライブは私語厳禁', 'Busking Zone: No Talking', '길거리 라이브는 사담 엄금'), W - 22, 990)
 }
 
 // ============================================================ ボタン
 function applyLang() {
   document.documentElement.lang = lang
+  { const c = signTex.userData.c, x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); signDraw(x, c.width, c.height); signTex.needsUpdate = true; const n = norenTex.userData.c; norenDraw(n.getContext('2d'), n.width, n.height); norenTex.needsUpdate = true }
+  if (lang === 'ko' && document.fonts && document.fonts.load) ['40px "Gaegu"', '700 40px "Gothic A1"'].forEach(f => document.fonts.load(f, '가').then(() => { const c = signTex.userData.c, x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); signDraw(x, c.width, c.height); signTex.needsUpdate = true; const n = norenTex.userData.c; norenDraw(n.getContext('2d'), n.width, n.height); norenTex.needsUpdate = true }).catch(() => {}))
   $('t1').textContent = T('title1'); $('t2').textContent = T('title2'); $('tSub').textContent = T('sub')
-  $('bStart').textContent = T('start'); $('bHow').setAttribute('aria-label', T('how')); $('bLang').textContent = T('lang')
+  $('bStart').textContent = T('start'); $('bHow').setAttribute('aria-label', T('how')); if (window.__lm) window.__lm.refresh()
   $('howH').textContent = T('how'); $('howWarn').textContent = L(BS.HOWTO.warn); $('howUi').textContent = L(BS.HOWTO.ui); $('bHowClose').textContent = T('close'); $('lPrivacy').textContent = T('privacy')
-  $('howCredit').textContent = lang === 'en' ? 'Music: Jason Shaw (Audionautix, CC BY 3.0 US), Antti Luode (CC BY 3.0). Sounds: Mcrfobrockr (CC BY 3.0), Kenney and other CC0 / public domain recordings' : '曲: Jason Shaw（Audionautix, CC BY 3.0 US）、Antti Luode（CC BY 3.0）　音: Mcrfobrockr（CC BY 3.0）ほか CC0・パブリックドメインの録音'
+  $('howCredit').textContent = lang === 'ko' ? '곡: Jason Shaw(Audionautix, CC BY 3.0 US), Antti Luode(CC BY 3.0)  소리: Mcrfobrockr(CC BY 3.0) 외 CC0·퍼블릭 도메인 녹음' : lang === 'en' ? 'Music: Jason Shaw (Audionautix, CC BY 3.0 US), Antti Luode (CC BY 3.0). Sounds: Mcrfobrockr (CC BY 3.0), Kenney and other CC0 / public domain recordings' : '曲: Jason Shaw（Audionautix, CC BY 3.0 US）、Antti Luode（CC BY 3.0）　音: Mcrfobrockr（CC BY 3.0）ほか CC0・パブリックドメインの録音'
   const ruleImg = ['img/y_phone.webp', 'img/m_look.webp', 'img/m_bow.webp', 'img/m_wind.webp']
   $('howRules').innerHTML = ''
   BS.HOWTO.rules.forEach(([a, b], i) => {
@@ -866,7 +874,7 @@ $('bStart').onclick = begin
 $('bAgain').onclick = begin
 $('bHow').onclick = () => { firstTouch(); show('vHow') }
 $('bHowClose').onclick = () => show('vTitle')
-$('bLang').onclick = () => { lang = lang === 'ja' ? 'en' : 'ja'; store.set('bs_lang', lang); applyLang() }
+window.__lm = LangMenu($('bLang'), { langs: LANGS, get: () => lang, set: l => { lang = l; store.set('bs_lang', lang); applyLang() } })
 $('bMute').onclick = () => { muted = !muted; store.set('bs_mute', muted ? '1' : '0'); Snd.setMute(muted); $('bMute').classList.toggle('off', muted) }
 $('bMute').classList.toggle('off', muted)
 $('bPost').onclick = () => { if (window.TM) TM.share('x') }
@@ -1023,12 +1031,12 @@ applyLang()
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { applyLang(); const c = signTex.userData.c, x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); signDraw(x, c.width, c.height); signTex.needsUpdate = true; const n = norenTex.userData.c; norenDraw(n.getContext('2d'), n.width, n.height); norenTex.needsUpdate = true })
 function signDraw(x, w, h) {
   x.fillStyle = '#b98b55'; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(90,60,30,.35)'; for (let i = 0; i < w; i += 9) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, h); x.stroke() }
-  x.fillStyle = '#1b1b1b'; x.font = '40px "Yusei Magic", sans-serif'; x.textAlign = 'center'
-  x.fillText(lang === 'en' ? 'LIVE' : '路上ライブ', w / 2, 52); x.font = '28px "Yusei Magic", sans-serif'; x.fillText(lang === 'en' ? 'till 7 PM' : '本日19時まで', w / 2, 98)
-  x.fillStyle = '#b3241c'; x.font = '34px "Yusei Magic", sans-serif'; x.fillText(lang === 'en' ? 'CD $10' : 'CD 1000円', w / 2, 150)
-  x.fillStyle = '#1b1b1b'; x.font = '19px "Yusei Magic", sans-serif'; x.fillText(lang === 'en' ? 'Photos OK. No talking' : '写真OK・私語NG', w / 2, 184)
+  x.fillStyle = '#1b1b1b'; x.font = '40px ' + SF(); x.textAlign = 'center'
+  x.fillText(K3('路上ライブ', 'LIVE', '길거리 라이브'), w / 2, 52); x.font = '28px ' + SF(); x.fillText(K3('本日19時まで', 'till 7 PM', '오늘 19시까지'), w / 2, 98)
+  x.fillStyle = '#b3241c'; x.font = '34px ' + SF(); x.fillText(K3('CD 1000円', 'CD $10', 'CD 1000엔'), w / 2, 150)
+  x.fillStyle = '#1b1b1b'; x.font = '19px ' + SF(); x.fillText(K3('写真OK・私語NG', 'Photos OK. No talking', '사진 OK·사담 NG'), w / 2, 184)
 }
-function norenDraw(x, w, h) { x.fillStyle = '#b8261c'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff6e6'; x.font = '56px "Yusei Magic", sans-serif'; x.textAlign = 'center'; x.fillText(lang === 'en' ? 'TAKO' : 'たこ焼', w / 2, 66); x.strokeStyle = 'rgba(0,0,0,.25)'; for (let i = 64; i < w; i += 64) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, h); x.stroke() } }
+function norenDraw(x, w, h) { x.fillStyle = '#b8261c'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff6e6'; x.font = '56px ' + SF(); x.textAlign = 'center'; x.fillText(K3('たこ焼', 'TAKO', '타코야키'), w / 2, 66); x.strokeStyle = 'rgba(0,0,0,.25)'; for (let i = 64; i < w; i += 64) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, h); x.stroke() } }
 const PRE = ['m_play', 'mom', 'y_phone']
 const LATER = ['n_aunt', 'n_stream', 'n_suit', 'n_aunt_f', 'n_stream_f', 'n_suit_f', 'm_look', 'm_shout', 'm_wind', 'm_mic', 'm_bow', 'm_out', 'm_cd', 'm_clap', 'y_pshout', 'y_fly', 'y_wait', 'y_whis', 'y_shout', 'police', 'tako', 'boss', 'friend', 'date', 'd_yes', 'd_bye', 'd_shock']
 let readyDone = false
